@@ -1,5 +1,8 @@
-# Raw downloads: too big for GitHub (100 MB file limit); re-create with notebook 01
-data/raw/
+# Raw downloads: too big for GitHub (100 MB file limit); notebook 01 downloads them again automatically...
+data/raw/*
+# ...except the two files downloaded by hand, which cannot be re-downloaded by code
+!data/raw/cmap_cds_cca.csv
+!data/raw/listings.csv
 
 # All processed files are tracked (crimes_clean.parquet is 25 MB, under GitHub's 100 MB limit),
 # so teammates can work on notebooks 03-05 and the app without re-running 01-02.
