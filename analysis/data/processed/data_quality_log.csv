@@ -1,9 +1,0 @@
-dataset,issue,n_affected,decision,logged
-crimes,duplicate IDs,0.0,Drop exact duplicate IDs in 02.,2026-11-03
-crimes,repeated case numbers,343.0,Keep: one case can include several offences.,2026-11-03
-crimes,Missing community area,220.0,Decide in 02.,2026-11-03
-crimes,Community area outside 1-77,2202.0,Decide in 02.,2026-11-03
-crimes,Missing latitude/longitude,48145.0,Decide in 02.,2026-11-03
-crimes,Coordinates outside Chicago bbox,4.0,Decide in 02.,2026-11-03
-crimes,Missing area but valid coordinates (recoverable),216.0,Decide in 02.,2026-11-03
-crimes,default-looking timestamps (00:00 / 12:00),2.62,Keep in daily/yearly counts; exclude from hour-of-day analysis.,2026-11-03

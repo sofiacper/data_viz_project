@@ -34,12 +34,12 @@ FIGURES = ROOT / "figures"                    # exported images for the report /
 for _p in (DATA_RAW, DATA_PROCESSED, FIGURES):
     _p.mkdir(parents=True, exist_ok=True)
 
-YEAR_MIN, YEAR_MAX = 2015, 2025      
+YEAR_MIN, YEAR_MAX = 2025, 2025      # analysis period: 2025, the last complete year (group decision, 17 Nov)
 N_COMMUNITY_AREAS = 77               
 CRS_WGS84 = "EPSG:4326"              # coordinate system of normal latitude/longitude (GPS); all source data uses it
 CRS_METRIC = "EPSG:26916"            # UTM zone 16N: coordinates in METRES. Needed to measure areas (km²) and distances
                                     
-CHICAGO_LATLON = (41.8781, -87.6298) # city centre: where maps are centred and where weather is downloaded for.
+CHICAGO_LATLON = (41.8781, -87.6298) # city centre: where maps are centred
 #Rough rectangle around the city. Any crime point outside it is a data-entry error (e.g. latitude 36.6 = Tennessee).
 CHICAGO_BBOX = dict(lat_min=41.6, lat_max=42.1, lon_min=-88.0, lon_max=-87.4)
 
@@ -47,8 +47,6 @@ PORTAL = "https://data.cityofchicago.org"   # Chicago Data Portal (runs on the "
 SOURCES = {                          # each portal dataset has a short id; it appears in its web address
     "crimes": "ijzp-q8t2",           # Crimes - 2001 to Present
     "boundaries": "igwz-8jzy",       # Boundaries - Community Areas
-    "cta_stops": "8pix-ypme",        # CTA 'L' stops (station locations)
-    "cta_ridership": "5neh-572f",    # CTA 'L' station entries, daily totals
 }
 
 
@@ -149,43 +147,8 @@ def load_cmap() -> pd.DataFrame:
     return cmap
 
 
-def load_weather() -> pd.DataFrame:
-    """Daily Chicago weather (Open-Meteo archive, ERA5), 2015-2025."""
-    # Open-Meteo is a free weather API (no account needed). Parameters:
-    #  - models=era5: one consistent historical model for the whole period (a reanalysis: model + observations).
-    #    (ERA5-Land was tried first, but it returns empty precipitation and snowfall.)
-    #  - timezone=America/Chicago: days start at local midnight, like the crime dates
-    #  - daily=...: the variables we want, one value per day
-    path = download("https://archive-api.open-meteo.com/v1/archive", DATA_RAW / "weather_daily.csv", {
-        "latitude": CHICAGO_LATLON[0], "longitude": CHICAGO_LATLON[1], "models": "era5",
-        "start_date": f"{YEAR_MIN}-01-01", "end_date": f"{YEAR_MAX}-12-31",
-        "timezone": "America/Chicago", "format": "csv",
-        "daily": "temperature_2m_mean,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum",
-    })
-    weather = pd.read_csv(path, skiprows=3) #skip first 3 rows of metadata, keep only the table
-    weather.columns = [c.split(" (")[0] for c in weather.columns] #remove units from column names
-    weather = weather.rename(columns={"time": "date"})       # same column name as in the crime data
-    weather["date"] = pd.to_datetime(weather["date"])        
-    print(f"weather: {len(weather):,} days")
-    return weather
-
-
-def load_cta():
-    """(stops, daily_entries) for CTA 'L' stations."""
-    stops = snake_case_columns(pd.read_csv(portal_csv("cta_stops", DATA_RAW / "cta_stops.csv")))
-    # Daily entries per station: the full history starts in 2001, so filter on the server to our period only.
-    rides = snake_case_columns(pd.read_csv(portal_csv(
-        "cta_ridership", DATA_RAW / "cta_daily_entries.csv",
-        **{"$where": f"date between '{YEAR_MIN}-01-01T00:00:00' and '{YEAR_MAX}-12-31T23:59:59'"})))
-    rides["date"] = pd.to_datetime(rides["date"], format="ISO8601")
-    # Stop coordinates come as text like "\n, \n(41.857908, -87.669147)": take the two numbers inside the brackets.
-    stops[["latitude", "longitude"]] = stops["location"].str.extract(r"\(([-\d.]+),\s*([-\d.]+)\)").astype(float)
-    print(f"cta: {stops['map_id'].nunique()} stations, {len(rides):,} station-days")
-    return stops, rides                         
-
-
 def load_airbnb() -> pd.DataFrame | None:
-    """Inside Airbnb listings (manual download). Returns None if the file is not there."""
+    """Inside Airbnb listings (manual download, detailed file). Returns None if the file is not there."""
     path = DATA_RAW / "listings.csv"   # detailed listings file from insideairbnb.com, saved uncompressed
     if not path.exists():
         print("airbnb: not downloaded (optional) - skipped")
