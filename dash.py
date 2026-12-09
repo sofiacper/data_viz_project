@@ -5,6 +5,33 @@ import streamlit as st
 import plotly.express as px
 
 
+# DASHBOARD BACKGROUND IMAGE
+
+st.markdown(
+    """
+    <style>
+    [data-testid="stAppViewContainer"] {
+        background:
+            linear-gradient(
+                rgba(255, 255, 255, 0.65),
+                rgba(255, 255, 255, 0.65)
+            ),
+            url("https://4kwallpapers.com/images/wallpapers/skyline-chicago-3840x2160-11209.jpg");
+
+        background-size: cover;
+        background-position: center 20%;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+    }
+    /* Make all dashboard text black */
+[data-testid="stAppViewContainer"] * {
+    color: #000000 !important;
+}
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
 
 # Page configuration
 st.set_page_config(
@@ -44,9 +71,24 @@ col3.metric("Crime categories", crimes["category"].nunique())
 
 st.divider()
 
-st.info(
-    "Use the pages in the sidebar to explore the four analytical questions."
+
+st.markdown(
+    """
+    <div style="
+        background: rgba(255, 255, 255, 0.45);
+        color: #000000;
+        padding: 15px 20px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        backdrop-filter: blur(5px);
+        font-size: 16px;
+    ">
+        Use the pages in the sidebar to explore the four analytical questions.
+    </div>
+    """,
+    unsafe_allow_html=True
 )
+
 
 print("Number of categories:", crimes["category"].nunique())
 print("Number of individual crime types:", crimes["primary_type"].nunique())
