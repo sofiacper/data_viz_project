@@ -4,12 +4,9 @@ import pandas as pd
 import streamlit as st
 import plotly.express as px
 
-
-
 # Page configuration
 st.set_page_config(
     page_title="Chicago Crime Dashboard",
-    page_icon="📊",
     layout="wide"
 )
 
@@ -47,12 +44,3 @@ st.divider()
 st.info(
     "Use the pages in the sidebar to explore the four analytical questions."
 )
-
-print("Number of categories:", crimes["category"].nunique())
-print("Number of individual crime types:", crimes["primary_type"].nunique())
-
-print("\nCategories:")
-print(sorted(crimes["category"].unique()))
-
-print("\nIndividual crime types:")
-print(sorted(crimes["primary_type"].unique()))
