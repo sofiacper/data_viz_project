@@ -4,6 +4,11 @@ import pandas as pd
 import streamlit as st
 import plotly.express as px
 
+# Page configuration
+st.set_page_config(
+    page_title="Chicago Crime Dashboard",
+    layout="wide"
+)
 
 # DASHBOARD BACKGROUND IMAGE
 
@@ -32,13 +37,6 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-
-# Page configuration
-st.set_page_config(
-    page_title="Chicago Crime Dashboard",
-    page_icon="📊",
-    layout="wide"
-)
 
 # Project paths
 PROJECT_DIR = Path(__file__).resolve().parent
