@@ -1,14 +1,9 @@
 
-
 import io
 import requests
 import pandas as pd
 import streamlit as st
 import plotly.express as px
-
-# --------------------------------------------------
-# PAGE CONFIGURATION
-# --------------------------------------------------
 
 st.set_page_config(
     page_title="Socioeconomic Factors",
@@ -16,401 +11,274 @@ st.set_page_config(
     layout="wide"
 )
 
-# --------------------------------------------------
-# DATA SOURCE
-# --------------------------------------------------
-
 BASE_URL = (
     "https://raw.githubusercontent.com/"
     "sofiacper/data_viz_project/"
     "crime_evolution_dash/analysis/data/processed/"
 )
 
-@st.cache_data
-def load_profile():
-    url = BASE_URL + "area_profile.parquet"
-    response = requests.get(url, timeout=60)
-    response.raise_for_status()
-
-    return pd.read_parquet(io.BytesIO(response.content))
-
-
-# --------------------------------------------------
-# PAGE TITLE
-# --------------------------------------------------
-
-st.title("📊 Socioeconomic Factors")
-st.subheader("Understanding the relationship between crime and socioeconomic conditions in Chicago")
-
-st.markdown(
-    """
-    This page explores how crime levels vary across Chicago's
-    community areas in relation to socioeconomic conditions.
-
-    The analysis focuses on income, education and housing indicators.
-    It examines associations between variables rather than
-    assuming that socioeconomic conditions cause crime.
-    """
+CMAP_URL = (
+    "https://raw.githubusercontent.com/"
+    "sofiacper/data_viz_project/"
+    "crime_evolution_dash/analysis/data/raw/cmap_cds_cca.csv"
 )
 
-st.divider()
 
-# --------------------------------------------------
-# LOAD DATA
-# --------------------------------------------------
+@st.cache_data
+def load_data():
+    response = requests.get(
+        BASE_URL + "area_profile.parquet",
+        timeout=60
+    )
+    response.raise_for_status()
+
+    profile = pd.read_parquet(
+        io.BytesIO(response.content)
+    )
+
+    response = requests.get(CMAP_URL, timeout=60)
+    response.raise_for_status()
+
+    cmap = pd.read_csv(
+        io.BytesIO(response.content),
+        encoding="utf-8-sig"
+    )
+
+    return profile, cmap
+
+
+st.title("📊 Socioeconomic Factors")
+
+st.write(
+    "Explore how crime levels vary across Chicago community areas "
+    "with different socioeconomic conditions."
+)
+
+st.caption(
+    "Use the selectors to change the variables displayed in the chart. "
+    "Each bubble represents one community area."
+)
 
 try:
-    profile = load_profile()
+    profile, cmap = load_data()
 
 except Exception as error:
-    st.error("Unable to load the socioeconomic dataset.")
+    st.error("Unable to load the socioeconomic datasets.")
     st.exception(error)
     st.stop()
 
 
-# --------------------------------------------------
-# DATA VALIDATION
-# --------------------------------------------------
-
-required_columns = [
-    "community_area",
-    "crimes",
-    "median_income"
-]
-
-missing_columns = [
-    col for col in required_columns
-    if col not in profile.columns
-]
-
-if missing_columns:
-    st.error(
-        "Missing required columns: "
-        + ", ".join(missing_columns)
-    )
-    st.stop()
-
-
-numeric_columns = [
-    "crimes",
-    "median_income",
-    "rate_total",
-    "population",
-    "pct_no_high_school",
-    "pct_vacant_housing"
-]
-
-for col in numeric_columns:
-    if col in profile.columns:
-        profile[col] = pd.to_numeric(
-            profile[col],
-            errors="coerce"
-        )
-
-
-if "area_name" not in profile.columns:
-    profile["area_name"] = (
-        "Community Area "
-        + profile["community_area"].astype(str)
-    )
-
-
-# --------------------------------------------------
-# KEY INDICATORS
-# --------------------------------------------------
-
-st.subheader("1. Socioeconomic overview")
-
-col1, col2, col3 = st.columns(3)
-
-col1.metric(
-    "Community areas",
-    profile["community_area"].nunique()
-)
-
-col2.metric(
-    "Total recorded crimes",
-    f"{profile['crimes'].sum():,.0f}"
-)
-
-col3.metric(
-    "Average median household income",
-    f"${profile['median_income'].mean():,.0f}"
-)
-
-st.caption(
-    "Income is the average of the community-area median income values. "
-    "It is not the median income of all Chicago households."
-)
-
-st.divider()
-
-
-# --------------------------------------------------
-# CRIME MEASURE SELECTION
-# --------------------------------------------------
-
-st.subheader("2. Crime and income")
-
-crime_options = ["crimes"]
-
-if "rate_total" in profile.columns:
-    crime_options.append("rate_total")
-
-crime_measure = st.radio(
-    "Choose the crime measure",
-    crime_options,
-    format_func=lambda x: (
-        "Total recorded crimes"
-        if x == "crimes"
-        else "Crime rate (source dataset)"
-    ),
-    horizontal=True
-)
-
-
-# --------------------------------------------------
-# CRIME VS INCOME
-# --------------------------------------------------
-
-income_data = profile.dropna(
-    subset=["median_income", crime_measure]
-)
-
-fig_income = px.scatter(
-    income_data,
-    x="median_income",
-    y=crime_measure,
-    hover_name="area_name",
-    hover_data=["community_area"],
-    labels={
-        "median_income": "Median household income ($)",
-        "crimes": "Number of recorded crimes",
-        "rate_total": "Crime rate (source dataset)"
-    },
-    title="Crime and median household income by community area"
-)
-
-st.plotly_chart(
-    fig_income,
-    use_container_width=True
-)
-
-st.caption(
-    "Each point represents one Chicago community area. "
-    "The chart shows an association, not a causal relationship."
-)
-
-
-# --------------------------------------------------
-# EDUCATION
-# --------------------------------------------------
-
-st.divider()
-st.subheader("3. Crime and education")
-
-if "pct_no_high_school" in profile.columns:
-
-    education_data = profile.dropna(
-        subset=["pct_no_high_school", crime_measure]
-    )
-
-    fig_education = px.scatter(
-        education_data,
-        x="pct_no_high_school",
-        y=crime_measure,
-        hover_name="area_name",
-        hover_data=["community_area"],
-        labels={
-            "pct_no_high_school":
-                "Residents without high school education (%)",
-            "crimes": "Number of recorded crimes",
-            "rate_total": "Crime rate (source dataset)"
-        },
-        title="Crime and educational attainment"
-    )
-
-    st.plotly_chart(
-        fig_education,
-        use_container_width=True
-    )
-
-else:
-    st.info("Education indicator is not available in this dataset.")
-
-
-# --------------------------------------------------
-# HOUSING
-# --------------------------------------------------
-
-st.divider()
-st.subheader("4. Crime and housing conditions")
-
-if "pct_vacant_housing" in profile.columns:
-
-    housing_data = profile.dropna(
-        subset=["pct_vacant_housing", crime_measure]
-    )
-
-    fig_housing = px.scatter(
-        housing_data,
-        x="pct_vacant_housing",
-        y=crime_measure,
-        hover_name="area_name",
-        hover_data=["community_area"],
-        labels={
-            "pct_vacant_housing": "Vacant housing (%)",
-            "crimes": "Number of recorded crimes",
-            "rate_total": "Crime rate (source dataset)"
-        },
-        title="Crime and vacant housing by community area"
-    )
-
-    st.plotly_chart(
-        fig_housing,
-        use_container_width=True
-    )
-
-else:
-    st.info("Housing vacancy indicator is not available.")
-
-
-# --------------------------------------------------
-# CORRELATION MATRIX
-# --------------------------------------------------
-
-st.divider()
-st.subheader("5. Socioeconomic correlation matrix")
-
-correlation_candidates = [
-    "crimes",
-    "rate_total",
-    "median_income",
-    "population",
-    "pct_no_high_school",
-    "pct_vacant_housing"
-]
-
-available_columns = [
-    col for col in correlation_candidates
-    if col in profile.columns
-]
-
-correlation_data = profile[available_columns].apply(
-    pd.to_numeric,
+# Prepare join identifiers
+profile["community_area"] = pd.to_numeric(
+    profile["community_area"],
     errors="coerce"
 )
 
-correlation = correlation_data.corr(
-    method="spearman"
+cmap["GEOID"] = pd.to_numeric(
+    cmap["GEOID"],
+    errors="coerce"
 )
 
-fig_corr = px.imshow(
-    correlation,
-    text_auto=".2f",
-    color_continuous_scale="RdBu_r",
-    zmin=-1,
-    zmax=1,
-    aspect="auto",
-    title="Spearman correlation between socioeconomic indicators"
+# Keep only the CMAP fields needed for this page
+cmap_columns = [
+    "GEOID",
+    "UNEMP",
+    "IN_LBFRC",
+    "INC_LT_25K",
+    "TOT_HH"
+]
+
+cmap = cmap[cmap_columns].copy()
+
+# Merge the socioeconomic indicators by community area
+data = profile.merge(
+    cmap,
+    left_on="community_area",
+    right_on="GEOID",
+    how="left"
 )
 
-st.plotly_chart(
-    fig_corr,
-    use_container_width=True
-)
+# Calculate unemployment percentage
+data["unemployment_pct"] = (
+    data["UNEMP"] / data["IN_LBFRC"] * 100
+).where(data["IN_LBFRC"] > 0)
 
-st.caption(
-    "Spearman correlation measures the direction and strength "
-    "of monotonic associations. Values range from -1 to +1."
-)
+# Calculate the low-income household percentage
+data["low_income_pct"] = (
+    data["INC_LT_25K"] / data["TOT_HH"] * 100
+).where(data["TOT_HH"] > 0)
 
 
-# --------------------------------------------------
-# POVERTY: DEFINITION AND LIMITATIONS
-# --------------------------------------------------
+# Friendly names for the chart
+indicators = {
+    "crimes": "Total recorded crimes",
+    "rate_total": "Crime rate (source dataset)",
+    "median_income": "Median household income ($)",
+    "unemployment_pct": "Unemployment (%)",
+    "low_income_pct": "Households earning below $25,000 (%)",
+    "pct_no_high_school": "Residents without high school education (%)",
+    "pct_vacant_housing": "Vacant housing (%)",
+    "airbnb_per_km2": "Airbnb listings per km²",
+    "population": "Population"
+}
+
+available = {
+    label: column
+    for column, label in indicators.items()
+    if column in data.columns
+    and data[column].notna().any()
+}
+
+if "area_name" not in data.columns:
+    data["area_name"] = (
+        "Community Area "
+        + data["community_area"].astype(str)
+    )
+
 
 st.divider()
-st.subheader("6. How are we defining poverty?")
+st.subheader("Explore socioeconomic relationships")
 
-st.markdown(
-    """
-    ### Our approach to measuring poverty
+col1, col2, col3 = st.columns(3)
 
-    For this project, we distinguish between **official poverty**
-    and **low-income conditions**.
+with col1:
+    x_label = st.selectbox(
+        "Horizontal axis",
+        list(available.keys()),
+        index=(
+            list(available.keys()).index("Median household income ($)")
+            if "Median household income ($)" in available
+            else 0
+        )
+    )
 
-    The socioeconomic source data includes:
-    
-    - `inc_lt_25k`: Number of households with annual income
-      below $25,000.
-    - `tot_hh`: Total number of households.
+with col2:
+    y_label = st.selectbox(
+        "Vertical axis",
+        list(available.keys()),
+        index=(
+            list(available.keys()).index("Total recorded crimes")
+            if "Total recorded crimes" in available
+            else 0
+        )
+    )
 
-    Using these variables, we can calculate:
-
-    **Percentage of households earning below $25,000**
-
-    This indicator represents the proportion of households whose
-    reported annual income is below the $25,000 threshold.
-
-    ### What are we counting as poverty?
-
-    We use households earning below $25,000 per year as a
-    **low-income proxy** to identify areas with a greater
-    concentration of economically disadvantaged households.
-
-    However, this is NOT an official poverty measurement.
-
-    The threshold does not account for household size,
-    composition, regional cost of living or other factors
-    used in official poverty calculations.
-
-    ### Why does this distinction matter?
-
-    A household earning below $25,000 is not automatically
-    classified as living in official poverty.
-
-    Equally, households earning above this threshold may
-    still experience economic hardship.
-
-    Therefore, throughout this project, this indicator should
-    be interpreted as a measure of low-income concentration,
-    rather than the percentage of people or households
-    officially living in poverty.
-    """
-)
-
-st.info(
-    "Methodological decision: We use the percentage of "
-    "households earning below $25,000 as a low-income proxy. "
-    "We do not claim to measure the official poverty rate."
-)
+with col3:
+    color_label = st.selectbox(
+        "Bubble colour",
+        list(available.keys()),
+        index=(
+            list(available.keys()).index(
+                "Households earning below $25,000 (%)"
+            )
+            if "Households earning below $25,000 (%)" in available
+            else 0
+        )
+    )
 
 
-# --------------------------------------------------
-# METHODOLOGICAL NOTES
-# --------------------------------------------------
+x_col = available[x_label]
+y_col = available[y_label]
+color_col = available[color_label]
+
+chart_data = data.dropna(
+    subset=[x_col, y_col, color_col, "population"]
+).copy()
+
+if chart_data.empty:
+    st.warning(
+        "There is not enough complete data to display this combination."
+    )
+else:
+    fig = px.scatter(
+        chart_data,
+        x=x_col,
+        y=y_col,
+        size="population",
+        color=color_col,
+        hover_name="area_name",
+        hover_data={
+            "community_area": True,
+            x_col: ":,.2f",
+            y_col: ":,.2f",
+            color_col: ":,.2f",
+            "population": ":,.0f"
+        },
+        size_max=48,
+        color_continuous_scale="Viridis",
+        labels={
+            x_col: x_label,
+            y_col: y_label,
+            color_col: color_label,
+            "population": "Population"
+        },
+        title=f"{y_label} compared with {x_label}"
+    )
+
+    fig.update_layout(
+        height=650,
+        margin=dict(l=20, r=20, t=60, b=20)
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.caption(
+        "Bubble size represents community-area population. "
+        "Bubble colour represents the selected indicator."
+    )
+
+    if len(chart_data) >= 3:
+        correlation = chart_data[[x_col, y_col]].corr(
+            method="spearman"
+        ).iloc[0, 1]
+
+        st.metric(
+            "Spearman correlation between selected axes",
+            f"{correlation:.2f}"
+        )
+
+        st.caption(
+            "This coefficient describes the strength and direction "
+            "of an association. It does not establish causation."
+        )
+
 
 st.divider()
-st.subheader("7. Methodological considerations")
 
-st.markdown(
-    """
-    - The unit of analysis is the Chicago community area.
-    - Crime counts represent absolute recorded incidents.
-    - The source crime-rate variable is kept separate from absolute counts.
-    - Median income is an area-level income indicator.
-    - Education and housing indicators describe community-level conditions.
-    - Correlation does not establish causation.
-    - Area-level relationships cannot automatically be applied
-      to individuals.
-    - Recorded crime data may not represent every crime that occurred.
-    """
-)
+with st.expander("How are we defining poverty?"):
+    st.markdown("""
+    **Low-income household indicator**
 
-with st.expander("View dataset information"):
-    st.write("Available columns:")
-    st.write(list(profile.columns))
+    We calculate the percentage of households with annual income
+    below $25,000 in each community area.
 
-    st.write("Dataset preview:")
-    st.dataframe(profile.head(10))
+    This is used as a proxy for low-income conditions, not as an
+    official poverty rate.
+
+    **Limitations**
+    - It does not account for household size or composition.
+    - It does not consider differences in local living costs.
+    - It does not mean that every household below the threshold
+      is officially classified as living in poverty.
+    """)
+
+with st.expander("Definitions and methodology"):
+    st.markdown("""
+    - **Total recorded crimes:** number of crime records in the dataset.
+    - **Crime rate:** the rate supplied in the prepared project dataset.
+      Its interpretation depends on the source denominator.
+    - **Median household income:** median income for each community area.
+    - **Unemployment:** unemployed people as a percentage of the labour force.
+    - **Low-income households:** percentage of households earning below
+      $25,000 annually.
+    - **Population:** used to determine bubble size.
+
+    The socioeconomic indicators are area-level measures. They do not
+    describe every individual living in an area.
+
+    Relationships in this chart are descriptive associations and
+    should not be interpreted as evidence of causation.
+    """)
