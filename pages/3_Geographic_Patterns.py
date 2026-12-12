@@ -13,7 +13,7 @@ import plotly.express as px
 # ==================================================
 
 st.set_page_config(
-    page_title="Geospatial Location",
+    page_title="Geographic_Patterns",
     page_icon="🗺️",
     layout="wide"
 )

@@ -11,7 +11,7 @@ import plotly.express as px
 # ---------------------------------------------------------
 
 st.set_page_config(
-    page_title="Crime Trends & Temporal Analysis",
+    page_title="Crime Trends",
     page_icon="📈",
     layout="wide",
 )

@@ -14,7 +14,7 @@ import plotly.graph_objects as go
 # ============================================================
 
 st.set_page_config(
-    page_title="Geotemporal Patterns",
+    page_title="Temporal Patterns",
     page_icon="🕒",
     layout="wide"
 )

@@ -11,13 +11,13 @@ from plotly.subplots import make_subplots
 # 1. PAGE CONFIGURATION
 # ============================================================
 st.set_page_config(
-    page_title="Crime Trends & Temporal Analysis",
+    page_title="Crime Trends",
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
-st.title("Crime Trends & Temporal Analysis")
+st.title("Crime Trends")
 st.write(
     "Explore how recorded crime changes over time and compare temporal "
     "patterns across days, months and hours."
