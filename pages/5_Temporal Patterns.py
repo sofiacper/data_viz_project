@@ -119,6 +119,7 @@ for _key, _value in {
     "hm_measure": "Crime count",
     "hm_layout": "Single heatmap",
     "hm_scale": "Shared scale",
+    "hm_level": "Total crime",
 }.items():
     st.session_state.setdefault(_key, _value)
 
@@ -147,6 +148,25 @@ def read_selection(prefix: str) -> dict:
         "types": [t for t in s[f"{prefix}_types"] if t in ALL_TYPES],
     }
 
+
+def read_heatmap_selection() -> dict:
+    """Heatmaps use exactly one crime-selection level."""
+    base = read_selection("hm")
+    level = st.session_state["hm_level"]
+
+    base["total"] = level == "Total crime"
+    base["cats"] = (
+        st.session_state["hm_cats"]
+        if level == "Crime categories"
+        else []
+    )
+    base["types"] = (
+        st.session_state["hm_types"]
+        if level == "Individual crime types"
+        else []
+    )
+
+    return base
 
 def filter_dates(sel: dict):
     start_ts = pd.Timestamp(sel["start"])
@@ -186,36 +206,63 @@ def union_data(data: pd.DataFrame, sel: dict) -> pd.DataFrame:
     mask = data["category"].isin(sel["cats"]) | data["primary_type"].isin(sel["types"])
     return data[mask]
 
+def render_selection_filters(
+    prefix: str,
+    include_crime: bool = True
+) -> None:
+    """Time period + optional crime selection widgets."""
 
-def render_selection_filters(prefix: str) -> None:
-    """Time period + mixed crime selection widgets (all keyed, no defaults passed)."""
-    st.selectbox("Time period", PERIOD_OPTIONS, key=f"{prefix}_period")
+    st.selectbox(
+        "Time period",
+        PERIOD_OPTIONS,
+        key=f"{prefix}_period"
+    )
+
     period = st.session_state[f"{prefix}_period"]
 
     if period == "Select a month":
         st.selectbox(
-            "Month", MONTH_OPTIONS,
+            "Month",
+            MONTH_OPTIONS,
             format_func=lambda value: pd.Period(value).strftime("%B %Y"),
             key=f"{prefix}_month",
         )
+
     elif period == "Custom date range":
         st.date_input(
-            "Start date", min_value=min_date, max_value=max_date,
+            "Start date",
+            min_value=min_date,
+            max_value=max_date,
             key=f"{prefix}_start",
         )
+
         st.date_input(
-            "End date", min_value=min_date, max_value=max_date,
+            "End date",
+            min_value=min_date,
+            max_value=max_date,
             key=f"{prefix}_end",
         )
+
         if st.session_state[f"{prefix}_start"] > st.session_state[f"{prefix}_end"]:
             st.warning("Start date is after end date; the dates are swapped.")
 
-    st.markdown("**Crime selection**")
-    st.caption("Mix any levels to compare them, e.g. total + one category + one type.")
-    st.checkbox("Total crime", key=f"{prefix}_total")
-    st.multiselect("Crime categories", ALL_CATEGORIES, key=f"{prefix}_cats")
-    st.multiselect("Individual crime types", ALL_TYPES, key=f"{prefix}_types")
+    # This must be OUTSIDE the custom date range condition
+    if include_crime:
+        st.markdown("**Crime selection**")
 
+        st.checkbox("Total crime", key=f"{prefix}_total")
+
+        st.multiselect(
+            "Crime categories",
+            ALL_CATEGORIES,
+            key=f"{prefix}_cats"
+        )
+
+        st.multiselect(
+            "Individual crime types",
+            ALL_TYPES,
+            key=f"{prefix}_types"
+        )
 
 def section_columns(prefix: str):
     """Filter column (or None when hidden) + chart column."""
@@ -239,7 +286,12 @@ ln_levels = {item["level"] for item in ln_series}
 
 # "Relative share" only makes sense when series do not overlap:
 # a single level (only categories, or only types) and no total.
-share_ok = len(series_names) > 1 and len(ln_levels) == 1 and "total" not in ln_levels
+# Relative share is available whenever total crime is NOT selected
+# and at least one category or individual crime type is selected.
+share_ok = (
+    not ln_sel["total"]
+    and bool(ln_sel["cats"] or ln_sel["types"])
+)
 measure_options = ["Absolute counts", "Normalized pattern"]
 if share_ok:
     measure_options.insert(1, "Relative share")
@@ -345,13 +397,56 @@ with ln_chart_col:
                 plot_df["Value"] = plot_df["Count"]
                 y_axis_title = "Crime records per time period"
             elif measure == "Relative share":
-                totals_per_period = plot_df.groupby("period_start")["Count"].transform("sum")
+
+                # Calculate the total number of crimes in each time period.
+                # This denominator includes ALL crimes, not just selected series.
+                denominator_data = ln_date_data.copy()
+
+                if resolution == "Weekly":
+                    denominator_data["period_start"] = (
+                        denominator_data["date"].dt.to_period("W-SUN").dt.start_time
+                    )
+
+                elif resolution == "Daily":
+                    denominator_data["period_start"] = (
+                        denominator_data["date"].dt.normalize()
+                    )
+
+                else:
+                    denominator_data = denominator_data[
+                        ~denominator_data["ts_suspicious"]
+                    ].copy()
+
+                    denominator_data = denominator_data.dropna(subset=["hour"])
+                    denominator_data = denominator_data[
+                        denominator_data["hour"].between(0, 23)
+                    ].copy()
+
+                    denominator_data["period_start"] = (
+                        denominator_data["date"].dt.floor("h")
+                    )
+
+                total_per_period = (
+                    denominator_data.groupby("period_start")
+                    .size()
+                    .rename("All crimes")
+                    .reset_index()
+                )
+
+                plot_df = plot_df.merge(
+                    total_per_period,
+                    on="period_start",
+                    how="left"
+                )
+
                 plot_df["Value"] = (
                     plot_df["Count"]
-                    .div(totals_per_period.where(totals_per_period != 0))
-                    .mul(100).fillna(0)
+                    .div(plot_df["All crimes"].replace(0, pd.NA))
+                    .mul(100)
+                    .fillna(0)
                 )
-                y_axis_title = "Share of selected records (%)"
+
+                y_axis_title = "Share of all recorded crimes (%)"
             else:
                 totals_per_series = plot_df.groupby("Series")["Count"].transform("sum")
                 plot_df["Value"] = (
@@ -394,13 +489,17 @@ with ln_chart_col:
                     "only part of the selected date range."
                 )
 
-            colour_sequence = px.colors.qualitative.Safe
-            colour_map = {
-                name: colour_sequence[i % len(colour_sequence)]
-                for i, name in enumerate(series_names)
-            }
-            if "Total crime" in colour_map:
-                colour_map["Total crime"] = "#333333"
+            # Permanent colours: assigned once, independently of selection order
+            category_palette = px.colors.qualitative.Safe
+            type_palette = px.colors.qualitative.Dark24
+
+            colour_map = {"Total crime": "#333333"}
+
+            for i, category in enumerate(ALL_CATEGORIES):
+                colour_map[category] = category_palette[i % len(category_palette)]
+
+            for i, crime_type in enumerate(ALL_TYPES):
+                colour_map[crime_type] = type_palette[i % len(type_palette)]
 
             if display_mode == "Combined lines":
                 line_fig = px.line(
@@ -475,7 +574,15 @@ st.divider()
 st.header("2. Temporal heatmaps")
 
 hm_sync = st.session_state["hm_sync"]
-hm_sel = ln_sel if hm_sync else read_selection("hm")
+
+# Read the heatmap's own crime selection
+hm_sel = read_heatmap_selection()
+
+# Optionally synchronise only the date range with the line chart
+if hm_sync:
+    hm_sel["start"] = ln_sel["start"]
+    hm_sel["end"] = ln_sel["end"]
+
 hm_date_data, _, _ = filter_dates(hm_sel)
 hm_series = build_series(hm_date_data, hm_sel)
 
@@ -485,11 +592,35 @@ if hm_filter_col is not None:
     with hm_filter_col:
         st.subheader("Filters")
         st.checkbox(
-            "Use the same time period and crime selection as the line chart",
+            "Use the same time period as the line chart",
             key="hm_sync",
         )
+
         if not st.session_state["hm_sync"]:
-            render_selection_filters("hm")
+            render_selection_filters("hm", include_crime=False)
+
+        st.divider()
+        st.markdown("**Crime selection**")
+
+        st.selectbox(
+            "Crime level",
+            ["Total crime", "Crime categories", "Individual crime types"],
+            key="hm_level",
+        )
+
+        if st.session_state["hm_level"] == "Crime categories":
+            st.multiselect(
+                "Choose crime categories",
+                ALL_CATEGORIES,
+                key="hm_cats",
+            )
+
+        elif st.session_state["hm_level"] == "Individual crime types":
+            st.multiselect(
+                "Choose individual crime types",
+                ALL_TYPES,
+                key="hm_types",
+            )
 
         st.divider()
         st.markdown("**Heatmap settings**")

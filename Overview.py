@@ -154,7 +154,7 @@ with st.expander(
     """)
 
     st.page_link(
-        "pages/1_Crime_Trends.py",
+        "pages/5_Temporal Patterns.py",
         label="Explore Crime Trends"
     )
 
@@ -186,7 +186,7 @@ with st.expander(
     """)
 
     st.page_link(
-        "pages/2_Temporal_Patterns.py",
+        "pages/5_Temporal Patterns.py",
         label="Explore Temporal Patterns"
     )
 
@@ -216,7 +216,7 @@ with st.expander(
     """)
 
     st.page_link(
-        "pages/3_Geographic_Patterns.py",
+        "pages/7_Geotemporal Patterns.py",
         label="Explore Geographic Patterns"
     )
 
