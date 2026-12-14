@@ -248,23 +248,6 @@ else:
 
 st.divider()
 
-with st.expander("How are we defining poverty?"):
-    st.markdown("""
-    **Low-income household indicator**
-
-    We calculate the percentage of households with annual income
-    below $25,000 in each community area.
-
-    This is used as a proxy for low-income conditions, not as an
-    official poverty rate.
-
-    **Limitations**
-    - It does not account for household size or composition.
-    - It does not consider differences in local living costs.
-    - It does not mean that every household below the threshold
-      is officially classified as living in poverty.
-    """)
-
 with st.expander("Definitions and methodology"):
     st.markdown("""
     - **Total recorded crimes:** number of crime records in the dataset.

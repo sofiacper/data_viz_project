@@ -216,12 +216,12 @@ with st.expander(
     """)
 
     st.page_link(
-        "pages/3_Geographic_Patterns.py",
+        "pages/2_Geographic_Patterns.py",
         label="Explore Geographic Patterns"
     )
 
     st.page_link(
-        "pages/7_Geotemporal Patterns.py",
+        "pages/4_Geotemporal Patterns.py",
         label="Explore Geotemporal Patterns"
     )
 
@@ -265,7 +265,7 @@ with st.expander(
     )
 
     st.page_link(
-        "pages/4_Socioeconomic_Factors.py",
+        "pages/3_Socioeconomic_Factors.py",
         label="Explore Socioeconomic Factors"
     )
 
@@ -295,7 +295,7 @@ with st.expander(
     """)
 
     st.page_link(
-        "pages/3_Geographic_Patterns.py",
+        "pages/2_Geographic_Patterns.py",
         label="Explore Geographic Patterns"
     )
 
