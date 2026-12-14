@@ -1,7 +1,7 @@
 # Data
 pandas>=2.2,<2.3
 numpy>=1.26,<2
-pyarrow
+pyarrow>=15,<21          # newer versions need numpy 2
 requests
 # Maps and spatial joins
 geopandas>=1.0
@@ -10,7 +10,6 @@ matplotlib
 # Charts and analysis
 plotly>=5.24
 statsmodels
-scikit-learn
 # Dashboard
 streamlit>=1.50
 # Notebook

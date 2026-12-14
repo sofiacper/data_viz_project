@@ -2,8 +2,8 @@
 
 **Beyond the Hotspots: Exploring the Temporal and Neighbourhood Dynamics of Reported Crime in Chicago**
 
-**Data Visualization** · Master's in Biomedical Engineering and Biophysics (MEEB) · Faculdade de Ciências da Universidade de Lisboa (FCUL) · 2026/27
-Sofia Pereira (56652) · Diana (57524) · Laura (55302)
+**Data Visualization**, Master's in Biomedical Engineering and Biophysics (MEEB), Faculdade de Ciências da Universidade de Lisboa (FCUL), 2026/27
+Sofia Pereira (56652), Diana (57524), Laura (55302)
 
 How do reported crime patterns vary across time and Chicago's 77 community areas in **2025**, and how do these patterns relate to neighbourhood characteristics and short-term rental (Airbnb) listings?
 
@@ -19,8 +19,7 @@ The project has two parts: an **analysis notebook** (from the raw data to the ex
 | RQ2 | When are different types of crime most frequently recorded, and how do their temporal rhythms differ? |
 | RQ3 | Where are reported incidents concentrated, and are neighbourhood hotspots persistent through the year? |
 | RQ4 | How are neighbourhood crime profiles associated with socioeconomic characteristics? |
-| RQ5 | Do community areas form distinct groups according to their crime composition, and how do these groups compare? |
-| RQ6 | Are areas with greater short-term rental listing density associated with different crime profiles? |
+| RQ5 | Are areas with greater short-term rental listing density associated with different crime profiles? |
 
 ---
 
@@ -28,7 +27,7 @@ The project has two parts: an **analysis notebook** (from the raw data to the ex
 
 ### 1. Install the packages (once)
 
-You need Python 3.10 or newer. In a terminal, from the project folder (`data_viz_project/`):
+You need Python 3.10, 3.11 or 3.12 (the project uses numpy 1.x, which does not install on newer versions). In a terminal, from the project folder (`data_viz_project/`):
 
 ```bash
 pip install -r analysis/requirements.txt
@@ -56,8 +55,8 @@ jupyter notebook analysis/chicago_crime_analysis.ipynb
 
 | Part | Sections |
 |---|---|
-| **Part 1. Data understanding and preparation** | i-v: topic, research questions, data sources and licences, data acquisition and data-quality diagnostics; vi: cleaning, integration and the files the dashboard reads |
-| **Part 2. Analysis and dashboard** | vii: quick analysis of each research question; viii-ix: how the dashboard is organised and every visualisation explained; x: conclusions and limitations |
+| **Part 1. Data understanding and preparation** | i. topic and motivation; ii. data sources, licences and data acquisition; iii. analytical questions; iv. data understanding (data-quality diagnostics); v. data preparation and integration (the files the dashboard reads) |
+| **Part 2. Analysis and dashboard** | vi. exploratory visual analysis of each question; vii. computational analysis; viii. visualization development (every chart of the dashboard explained); ix. key findings and limitations; x. transition to the dashboard |
 
 ---
 
@@ -89,7 +88,7 @@ All raw files are included in `analysis/data/raw/`. If you need to get them agai
 | D3 | Community-area boundaries | `community_areas.csv` | [Chicago Data Portal, Boundaries - Community Areas (`igwz-8jzy`)](https://data.cityofchicago.org/d/igwz-8jzy): export as CSV |
 | D4 | Inside Airbnb, Chicago detailed listings (19-20 September 2026) | `listings.csv` | [Inside Airbnb, Get the Data](https://insideairbnb.com/get-the-data/): Chicago, detailed `listings.csv.gz`, uncompressed |
 
-The crime, CMAP and boundary files were downloaded on 03/11/2026. The City keeps updating crime records, so a new download would give slightly different numbers. The processed files are described column by column in the data dictionary of the notebook (end of section vi).
+The crime, CMAP and boundary files were downloaded on 03/11/2026. The City keeps updating crime records, so a new download would give slightly different numbers. The processed files are described column by column in the data dictionary of the notebook (end of section v).
 
 ### Licences and attribution
 
