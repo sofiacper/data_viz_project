@@ -14,7 +14,7 @@ import plotly.express as px
 
 st.set_page_config(
     page_title="Geographical Temporal Patterns",
-    page_icon="🗺️",
+    page_icon="",
     layout="wide",
     initial_sidebar_state="collapsed"
 )

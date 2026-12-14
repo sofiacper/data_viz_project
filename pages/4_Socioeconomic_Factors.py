@@ -7,7 +7,7 @@ import plotly.express as px
 
 st.set_page_config(
     page_title="Socioeconomic Factors",
-    page_icon="📊",
+    page_icon="",
     layout="wide"
 )
 
@@ -47,7 +47,7 @@ def load_data():
     return profile, cmap
 
 
-st.title("📊 Socioeconomic Factors")
+st.title("Socioeconomic Factors")
 
 st.write(
     "Explore how crime levels vary across Chicago community areas "

@@ -154,7 +154,7 @@ with st.expander(
     """)
 
     st.page_link(
-        "pages/5_Temporal Patterns.py",
+        "pages/1_Temporal Patterns.py",
         label="Explore Crime Trends"
     )
 
@@ -186,7 +186,7 @@ with st.expander(
     """)
 
     st.page_link(
-        "pages/5_Temporal Patterns.py",
+        "pages/1_Temporal Patterns.py",
         label="Explore Temporal Patterns"
     )
 
@@ -216,8 +216,13 @@ with st.expander(
     """)
 
     st.page_link(
-        "pages/7_Geotemporal Patterns.py",
+        "pages/3_Geographic_Patterns.py",
         label="Explore Geographic Patterns"
+    )
+
+    st.page_link(
+        "pages/7_Geotemporal Patterns.py",
+        label="Explore Geotemporal Patterns"
     )
 
 
@@ -262,30 +267,6 @@ with st.expander(
     st.page_link(
         "pages/4_Socioeconomic_Factors.py",
         label="Explore Socioeconomic Factors"
-    )
-
-
-# RQ5
-with st.expander(
-    "Do community areas form distinct groups according "
-    "to their crime composition, and how do these groups compare?"
-):
-    st.markdown("""
-    **Research question**
-
-    Do community areas form distinct groups according to their crime
-    composition, and how do these groups compare?
-
-    **How to interpret it**
-
-    Clusters represent similarities in crime profiles.
-    They are analytical groupings and should not be interpreted
-    as official neighbourhood classifications.
-    """)
-
-    st.info(
-        "This research question does not currently have a dedicated "
-        "interactive page in the dashboard."
     )
 
 
